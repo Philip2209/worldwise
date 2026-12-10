@@ -1,0 +1,611 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORLDWISE – Discover the World</title>
+<script src="https://unpkg.com/globe.gl"></script>
+<script src="https://unpkg.com/topojson-client@3"></script>
+<style>
+:root{
+ --bg:#070d18;--panel:#101c2e;--panel2:#14243a;
+ --blue:#2684ff;--light:#65baff;--text:#f2f6ff;
+ --muted:#91a5c1;--border:#263b55;--gold:#d8b66e;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#193557 0%,var(--bg) 55%);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:#080f1dee;backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.nav{max-width:1400px;margin:auto;padding:15px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-size:23px;font-weight:900;letter-spacing:2px}
+.logo span{color:var(--light)}
+nav{display:flex;gap:5px;flex-wrap:wrap}
+nav button,.language{border:0;background:transparent;color:var(--muted);padding:10px 12px;border-radius:9px;font-weight:600}
+nav button:hover,nav button.active{background:#193252;color:white}
+.language{background:var(--panel);border:1px solid var(--border)}
+main{max-width:1400px;margin:auto;padding:30px 4% 70px}
+section{display:none;animation:fade .3s ease}
+section.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.hero{min-height:370px;display:flex;flex-direction:column;justify-content:center;padding:45px 5%;border:1px solid #28476b;border-radius:24px;background:linear-gradient(110deg,#102440,#10213b 60%,#0b172a);position:relative;overflow:hidden}
+.hero:after{content:"🌍";position:absolute;right:7%;font-size:clamp(110px,20vw,230px);opacity:.14}
+.eyebrow{color:var(--light);font-size:12px;letter-spacing:3px;font-weight:bold}
+h1{font-size:clamp(38px,6vw,65px);margin:14px 0}
+h2{font-size:29px;margin:0 0 20px}
+h3{margin:0 0 12px}
+p{line-height:1.65;color:var(--muted)}
+.hero p{max-width:650px;font-size:17px}
+.primary,.secondary{border:0;border-radius:10px;padding:13px 19px;font-weight:bold;background:linear-gradient(100deg,#176bd6,#268eff);color:white}
+.secondary{background:#1b304d;border:1px solid var(--border)}
+.primary:hover,.secondary:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.hero .primary{align-self:flex-start;margin-top:15px;z-index:1}
+.notice{margin-top:20px;padding:18px 20px;border-radius:13px;background:#10243a;border:1px solid #244769;color:#c6d9f2}
+.grid,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:22px}
+.card{background:linear-gradient(145deg,var(--panel),#0d192a);border:1px solid var(--border);border-radius:16px;padding:20px}
+.stat strong{display:block;font-size:30px;color:white;margin-bottom:5px}
+.stat span{color:var(--muted);font-size:13px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin:25px 0 18px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+input,select{background:#0c192a;color:white;border:1px solid var(--border);border-radius:10px;padding:13px;outline:none;min-width:0}
+input:focus,select:focus{border-color:var(--blue)}
+.search{flex:1;min-width:190px}
+.country-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
+.country{display:flex;align-items:center;gap:12px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--border);color:white;padding:15px;border-radius:12px;transition:.2s}
+.country:hover{border-color:var(--blue);background:#172b46;transform:translateY(-2px)}
+.flag{font-size:27px}
+.country small{display:block;color:var(--muted);margin-top:4px}
+#globe{height:590px;width:100%;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse,#0c1c30,#050a12 72%);border:1px solid #20344d}
+.globe-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,.7fr);gap:18px}
+.globe-info{min-height:190px}
+.profile-top{display:flex;align-items:center;gap:18px;margin-bottom:20px}
+.bigflag{font-size:55px}
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.info{background:#0b1829;padding:16px;border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
+.info small{display:block;color:var(--muted);margin-bottom:7px}
+.info strong{font-size:16px}
+.article{min-height:180px}
+.quiz-option{width:100%;text-align:left;padding:15px;margin:7px 0;background:#102039;color:white;border:1px solid var(--border);border-radius:10px}
+.quiz-option:hover{border-color:var(--blue);background:#193252}
+.quiz-option.correct{border-color:#39c78a;background:#103729}
+.quiz-option.wrong{border-color:#e16b6b;background:#3a2027}
+.quiz-option:disabled{cursor:default}
+.quiz-visual{display:flex;align-items:center;justify-content:center;min-height:180px;margin:18px 0;background:#0b1829;border:1px solid var(--border);border-radius:14px;padding:15px}
+.quiz-flag-image{display:block;width:min(320px,80%);max-height:180px;object-fit:contain;border-radius:8px;filter:drop-shadow(0 8px 18px #0008)}
+.quiz-outline{width:min(100%,340px);height:180px}
+.quiz-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.abort-button{background:#39232b;border:1px solid #75404d;color:#ffdce2;border-radius:10px;padding:13px 19px;font-weight:bold}
+.abort-button:hover{background:#512b36}
+.premium{background:linear-gradient(140deg,#172b48,#101b2c);border:1px solid #806c45;border-radius:20px;padding:30px}
+.premium h2{color:var(--gold)}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+.status{padding:14px;border:1px solid var(--border);background:#102039;border-radius:10px;color:#c4d6eb}
+footer{text-align:center;color:#7187a4;padding:30px;border-top:1px solid var(--border)}
+@media(max-width:850px){.globe-layout{grid-template-columns:1fr}#globe{height:460px}}
+@media(max-width:600px){.nav{align-items:flex-start}nav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap}nav button{white-space:nowrap}main{padding:20px 4% 50px}.hero{min-height:330px;padding:30px 7%}.country-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.country{padding:12px;font-size:13px}#globe{height:390px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="nav">
+  <div class="logo">WORLD<span>WISE</span></div>
+  <nav>
+   <button class="active" data-page="home" data-i="home">Start</button>
+   <button data-page="countries" data-i="countries">Länder</button>
+   <button data-page="globePage" data-i="globe">Globus</button>
+   <button data-page="knowledge" data-i="knowledge">Wissen</button>
+   <button data-page="quiz" data-i="quiz">Quiz</button>
+   <button data-page="premium" data-i="premium">Premium</button>
+  </nav>
+  <select class="language" id="language" aria-label="Sprache">
+   <option value="de">🇩🇪 Deutsch</option><option value="en">🇬🇧 English</option>
+   <option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option>
+   <option value="zh">🇨🇳 中文</option>
+  </select>
+ </div>
+</header>
+<main>
+<section id="home" class="active">
+ <div class="hero">
+  <div class="eyebrow">DISCOVER • EXPLORE • LEARN</div>
+  <h1>WORLDWISE</h1>
+  <p data-i="heroText">Entdecke die Welt. Lerne Länder kennen, erkunde unseren Globus und teste dein Wissen.</p>
+  <button class="primary" onclick="showPage('countries')" data-i="discover">Welt entdecken</button>
+ </div>
+ <div class="notice" data-i="notice">WORLDWISE entwickelt sich ständig weiter. Wir arbeiten kontinuierlich an neuen Funktionen, Inhalten und Verbesserungen, damit deine Weltreise immer spannender wird.</div>
+ <div class="stats">
+  <div class="card stat"><strong id="countryCount">195</strong><span data-i="countries">Länder</span></div>
+  <div class="card stat"><strong>5</strong><span data-i="languages">Sprachen</span></div>
+  <div class="card stat"><strong>3D</strong><span data-i="interactiveGlobe">Interaktiver Globus</span></div>
+  <div class="card stat"><strong>∞</strong><span data-i="knowledge">Wissen entdecken</span></div>
+ </div>
+ <div class="section-head"><h2 data-i="startExploring">Starte deine Weltreise</h2></div>
+ <div class="grid">
+  <div class="card"><h3>🌎 <span data-i="countries">Länder</span></h3><p data-i="countryIntro">Entdecke Länder und ihre Besonderheiten.</p><button class="secondary" onclick="showPage('countries')" data-i="open">Öffnen</button></div>
+  <div class="card"><h3>🌐 <span data-i="globe">Globus</span></h3><p data-i="globeIntro">Erkunde unseren interaktiven 3D-Globus.</p><button class="secondary" onclick="showPage('globePage')" data-i="open">Öffnen</button></div>
+  <div class="card"><h3>🧠 <span data-i="quiz">Quiz</span></h3><p data-i="quizIntro">Teste dein Wissen über die Welt.</p><button class="secondary" onclick="showPage('quiz')" data-i="open">Öffnen</button></div>
+ </div>
+</section>
+<section id="countries">
+ <div class="section-head"><div><div class="eyebrow">WORLD DATABASE</div><h2 data-i="allCountries">Alle Länder</h2></div><span id="resultCount" class="muted"></span></div>
+ <div class="toolbar">
+  <input id="countrySearch" class="search" data-placeholder="searchCountry" placeholder="Land suchen …">
+  <select id="continentFilter">
+   <option value="all" data-i="allContinents">Alle Kontinente</option>
+   <option value="Africa" data-i="Africa">Afrika</option><option value="Asia" data-i="Asia">Asien</option>
+   <option value="Europe" data-i="Europe">Europa</option><option value="North America" data-i="North America">Nordamerika</option>
+   <option value="South America" data-i="South America">Südamerika</option><option value="Oceania" data-i="Oceania">Ozeanien</option>
+  </select>
+  <select id="sortCountries"><option value="name" data-i="sortAZ">Name A–Z</option><option value="population" data-i="sortPopulation">Einwohnerzahl</option><option value="area" data-i="sortArea">Fläche</option></select>
+ </div>
+ <div id="countryList" class="country-grid"><p data-i="loading">Länder werden geladen …</p></div><p id="dataStatus" class="muted"></p>
+</section>
+<section id="profile">
+ <button class="secondary" onclick="showPage('countries')" data-i="backCountries">← Zurück zu den Ländern</button>
+ <div id="profileContent" class="card" style="margin-top:18px"></div>
+</section>
+<section id="globePage">
+ <div class="section-head"><div><div class="eyebrow">EXPLORE THE PLANET</div><h2 data-i="globeTitle">Interaktiver 3D-Globus</h2></div></div>
+ <p data-i="globeDescription">Drehe den Globus, zoome hinein und wähle ein Land aus.</p>
+ <div class="globe-layout"><div id="globe"></div><div class="card globe-info" id="globeSelection"><h3 data-i="selectCountry">Wähle ein Land</h3><p data-i="globeHint">Klicke auf ein Land auf dem Globus.</p></div></div>
+</section>
+<section id="knowledge">
+ <div class="eyebrow">WORLD KNOWLEDGE</div><h2 data-i="knowledgeTitle">Wissen über unsere Welt</h2>
+ <p data-i="knowledgeDescription">Entdecke spannende Fakten, Rekorde und Besonderheiten unseres Planeten.</p><div id="articles" class="grid"></div>
+</section>
+<section id="quiz">
+ <div class="eyebrow">TEST YOUR KNOWLEDGE</div><h2 data-i="quizTitle">WORLDWISE Quiz</h2>
+ <div class="card" id="quizStart">
+  <h3 data-i="chooseQuiz">Wähle deine Quiz-Kategorie</h3>
+  <div class="toolbar">
+   <select id="quizCategory">
+    <option value="flags" data-i="flagsCategory">🏳️ Flaggen</option>
+    <option value="capitals" data-i="capitalsCategory">🏙️ Hauptstädte</option>
+    <option value="continents" data-i="continentsCategory">🌍 Kontinente</option>
+    <option value="outlines" data-i="outlinesCategory">🗺️ Länderumrisse</option>
+   </select>
+   <select id="difficulty"><option value="easy" data-i="easy">Einfach</option><option value="medium" data-i="medium">Mittel</option><option value="hard" data-i="hard">Schwer</option></select>
+   <button class="primary" id="startQuizButton" onclick="startQuiz()" data-i="startQuiz">Quiz starten</button>
+  </div>
+  <p data-i="quizDescription">Beantworte Fragen zu Ländern, Flaggen, Hauptstädten und Geografie.</p>
+ </div>
+ <div class="card hidden" id="quizGame">
+  <div class="muted" id="quizProgress"></div><h3 id="quizQuestion" style="margin-top:20px"></h3>
+  <div id="quizOptions"></div><div id="quizFeedback" class="notice hidden"></div>
+  <div class="quiz-actions">
+   <button id="nextQuestion" class="primary hidden" onclick="nextQuizQuestion()" data-i="next">Weiter</button>
+   <button id="abortQuizButton" class="abort-button" onclick="abortQuiz()" data-i="abortQuiz">Quiz abbrechen</button>
+  </div>
+ </div>
+ <div class="card hidden" id="quizResult"></div>
+</section>
+<section id="premium">
+ <div class="premium"><div class="eyebrow">WORLDWISE EXCLUSIVE</div><h2>WORLDWISE PREMIUM</h2>
+  <h3 data-i="premiumSubtitle">Mehr entdecken. Mehr verstehen.</h3>
+  <p data-i="premiumText">Premium ist der Bereich für zukünftige erweiterte Funktionen und zusätzliche Inhalte.</p>
+  <div class="grid">
+   <div class="card"><h3>🌍</h3><strong data-i="premium1">Erweiterte Länderprofile</strong><p data-i="premium1Text">Noch mehr Hintergründe und Informationen.</p></div>
+   <div class="card"><h3>🧠</h3><strong data-i="premium2">Zusätzliche Quizwelten</strong><p data-i="premium2Text">Neue Fragen und Herausforderungen.</p></div>
+   <div class="card"><h3>📚</h3><strong data-i="premium3">Exklusive Wissensartikel</strong><p data-i="premium3Text">Weitere spannende Themen entdecken.</p></div>
+  </div><p data-i="premiumFuture">Weitere Premium-Funktionen folgen.</p>
+ </div>
+</section>
+</main>
+<footer>WORLDWISE © 2026 · <span data-i="footer">Entdecke die Welt. Verstehe die Welt.</span></footer>
+
+<script>
+const T={
+de:{
+home:"Start",countries:"Länder",globe:"Globus",knowledge:"Wissen",quiz:"Quiz",premium:"Premium",
+heroText:"Entdecke die Welt. Lerne Länder kennen, erkunde unseren Globus und teste dein Wissen.",discover:"Welt entdecken",
+notice:"WORLDWISE entwickelt sich ständig weiter. Wir arbeiten kontinuierlich an neuen Funktionen, Inhalten und Verbesserungen, damit deine Weltreise immer spannender wird.",
+languages:"Sprachen",interactiveGlobe:"Interaktiver Globus",startExploring:"Starte deine Weltreise",countryIntro:"Entdecke Länder und ihre Besonderheiten.",globeIntro:"Erkunde unseren interaktiven 3D-Globus.",quizIntro:"Teste dein Wissen über die Welt.",open:"Öffnen",
+allCountries:"Alle Länder",searchCountry:"Land suchen …",allContinents:"Alle Kontinente",sortAZ:"Name A–Z",sortPopulation:"Einwohnerzahl",sortArea:"Fläche",loading:"Länder werden geladen …",
+backCountries:"← Zurück zu den Ländern",globeTitle:"Interaktiver 3D-Globus",globeDescription:"Drehe den Globus, zoome hinein und wähle ein Land aus.",selectCountry:"Wähle ein Land",globeHint:"Klicke auf ein Land auf dem Globus.",
+knowledgeTitle:"Wissen über unsere Welt",knowledgeDescription:"Entdecke spannende Fakten, Rekorde und Besonderheiten unseres Planeten.",quizTitle:"WORLDWISE Quiz",chooseQuiz:"Wähle deine Quiz-Kategorie",flagsCategory:"🏳️ Flaggen",capitalsCategory:"🏙️ Hauptstädte",continentsCategory:"🌍 Kontinente",outlinesCategory:"🗺️ Länderumrisse",
+easy:"Einfach",medium:"Mittel",hard:"Schwer",startQuiz:"Quiz starten",quizDescription:"Beantworte Fragen zu Ländern, Flaggen, Hauptstädten und Geografie.",next:"Weiter",
+abortQuiz:"Quiz abbrechen",abortConfirm:"Möchtest du das Quiz wirklich abbrechen? Dein bisheriges Ergebnis geht verloren.",aborted:"Das Quiz wurde abgebrochen.",flagUnavailable:"Flagge konnte nicht geladen werden.",outlineUnavailable:"Umriss nicht verfügbar.",loadingMap:"Kartenumrisse werden geladen …",quizLoadingError:"Die Kartenumrisse konnten nicht geladen werden. Bitte versuche es erneut.",flagAlt:"Flagge des Landes",
+premiumSubtitle:"Mehr entdecken. Mehr verstehen.",premiumText:"Premium ist der Bereich für zukünftige erweiterte Funktionen und zusätzliche Inhalte.",premium1:"Erweiterte Länderprofile",premium1Text:"Noch mehr Hintergründe und Informationen.",premium2:"Zusätzliche Quizwelten",premium2Text:"Neue Fragen und Herausforderungen.",premium3:"Exklusive Wissensartikel",premium3Text:"Weitere spannende Themen entdecken.",premiumFuture:"Weitere Premium-Funktionen folgen.",
+footer:"Entdecke die Welt. Verstehe die Welt.",capital:"Hauptstadt",population:"Einwohner",area:"Fläche",currency:"Währung",languagesLabel:"Sprachen",continent:"Kontinent",region:"Region",subregion:"Unterregion",timezone:"Zeitzonen",independent:"Unabhängig",coordinates:"Koordinaten",facts:"Länderinformationen",showGlobe:"Auf dem Globus anzeigen",noResults:"Keine Länder gefunden.",loadingError:"Die Länderdaten konnten nicht geladen werden.",correct:"Richtig!",incorrect:"Leider falsch.",result:"Dein Ergebnis",restart:"Neues Quiz",question:"Frage",of:"von",
+Africa:"Afrika",Asia:"Asien",Europe:"Europa","North America":"Nordamerika","South America":"Südamerika",Oceania:"Ozeanien",
+flagQuestion:"Zu welchem Land gehört diese Flagge?",capitalQuestion:"Welches Land hat diese Hauptstadt?",continentQuestion:"Zu welchem Kontinent gehört",outlineQuestion:"Welches Land zeigt dieser Umriss?",
+largest:"Die größten Länder",largestText:"Russland ist flächenmäßig das größte Land der Erde. Kanada, China, die USA und Brasilien gehören ebenfalls zu den größten Staaten.",smallest:"Die kleinsten Länder",smallestText:"Vatikanstadt ist der kleinste allgemein anerkannte Staat der Welt. Monaco, Nauru, Tuvalu und San Marino sind ebenfalls sehr klein.",mountains:"Die höchsten Berge",mountainsText:"Der Mount Everest im Himalaya ist mit rund 8.849 Metern der höchste Berg über dem Meeresspiegel.",rivers:"Die längsten Flüsse",riversText:"Der Nil und der Amazonas zählen zu den längsten Flusssystemen der Erde. Die genaue Rangfolge hängt von der Messmethode ab.",cities:"Große Städte",citiesText:"Tokio, Delhi, Shanghai und Dhaka gehören zu den größten urbanen Ballungsräumen der Welt.",wonders:"Naturwunder",wondersText:"Der Grand Canyon, das Great Barrier Reef, die Victoriafälle und der Amazonas-Regenwald zählen zu den bekanntesten Naturwundern.",records:"Weltrekorde",recordsText:"Unser Planet bietet extreme Rekorde: von tiefen Ozeangräben bis zu riesigen Wüsten und gewaltigen Gebirgen.",cultures:"Kulturen der Welt",culturesText:"Die Welt ist geprägt von einer großen Vielfalt an Sprachen, Traditionen, Kunst, Musik und Lebensweisen.",factsArticle:"Ungewöhnliche Fakten",factsText:"Auf der Erde gibt es extreme Klimazonen, außergewöhnliche Landschaften und faszinierende Naturphänomene."
+},
+en:{
+home:"Home",countries:"Countries",globe:"Globe",knowledge:"Knowledge",quiz:"Quiz",premium:"Premium",heroText:"Discover the world. Explore countries, navigate our globe and test your knowledge.",discover:"Explore the world",notice:"WORLDWISE is constantly evolving. We are continuously working on new features, content and improvements to make your journey around the world even more exciting.",languages:"Languages",interactiveGlobe:"Interactive globe",startExploring:"Start exploring",countryIntro:"Discover countries and their unique features.",globeIntro:"Explore our interactive 3D globe.",quizIntro:"Test your knowledge of the world.",open:"Open",allCountries:"All countries",searchCountry:"Search for a country …",allContinents:"All continents",sortAZ:"Name A–Z",sortPopulation:"Population",sortArea:"Area",loading:"Loading countries …",backCountries:"← Back to countries",globeTitle:"Interactive 3D globe",globeDescription:"Rotate the globe, zoom in and select a country.",selectCountry:"Select a country",globeHint:"Click on a country on the globe.",knowledgeTitle:"Knowledge about our world",knowledgeDescription:"Discover fascinating facts, records and features of our planet.",quizTitle:"WORLDWISE Quiz",chooseQuiz:"Choose your quiz category",flagsCategory:"🏳️ Flags",capitalsCategory:"🏙️ Capitals",continentsCategory:"🌍 Continents",outlinesCategory:"🗺️ Country outlines",easy:"Easy",medium:"Medium",hard:"Hard",startQuiz:"Start quiz",quizDescription:"Answer questions about countries, flags, capitals and geography.",next:"Next",
+abortQuiz:"Abort quiz",abortConfirm:"Are you sure you want to abort the quiz? Your current score will be lost.",aborted:"The quiz has been aborted.",flagUnavailable:"The flag could not be loaded.",outlineUnavailable:"Outline unavailable.",loadingMap:"Loading country outlines …",quizLoadingError:"Country outlines could not be loaded. Please try again.",flagAlt:"Country flag",
+premiumSubtitle:"Discover more. Understand more.",premiumText:"Premium is the place for future advanced features and additional content.",premium1:"Extended country profiles",premium1Text:"Even more background and information.",premium2:"Additional quiz worlds",premium2Text:"New questions and challenges.",premium3:"Exclusive knowledge articles",premium3Text:"Discover more exciting topics.",premiumFuture:"More premium features are coming.",footer:"Discover the world. Understand the world.",capital:"Capital",population:"Population",area:"Area",currency:"Currency",languagesLabel:"Languages",continent:"Continent",region:"Region",subregion:"Subregion",timezone:"Time zones",independent:"Independent",coordinates:"Coordinates",facts:"Country information",showGlobe:"Show on globe",noResults:"No countries found.",loadingError:"Country data could not be loaded.",correct:"Correct!",incorrect:"Not quite.",result:"Your result",restart:"New quiz",question:"Question",of:"of",Africa:"Africa",Asia:"Asia",Europe:"Europe","North America":"North America","South America":"South America",Oceania:"Oceania",flagQuestion:"Which country does this flag belong to?",capitalQuestion:"Which country has this capital?",continentQuestion:"Which continent does this country belong to:",outlineQuestion:"Which country does this outline show?",
+largest:"Largest countries",largestText:"Russia is the largest country by area. Canada, China, the United States and Brazil are also among the largest.",smallest:"Smallest countries",smallestText:"Vatican City is the smallest generally recognised state. Monaco, Nauru, Tuvalu and San Marino are also very small.",mountains:"Highest mountains",mountainsText:"Mount Everest in the Himalayas is the highest mountain above sea level, at about 8,849 metres.",rivers:"Longest rivers",riversText:"The Nile and Amazon are among the longest river systems on Earth. Their exact ranking depends on the measurement method.",cities:"Largest cities",citiesText:"Tokyo, Delhi, Shanghai and Dhaka are among the world's largest urban areas.",wonders:"Natural wonders",wondersText:"The Grand Canyon, Great Barrier Reef, Victoria Falls and Amazon rainforest are among the world's best-known natural wonders.",records:"World records",recordsText:"Our planet has extreme records, from deep ocean trenches to vast deserts and enormous mountain ranges.",cultures:"World cultures",culturesText:"The world is shaped by a huge variety of languages, traditions, art, music and ways of life.",factsArticle:"Unusual facts",factsText:"Earth has extreme climate zones, extraordinary landscapes and fascinating natural phenomena."
+},
+fr:{
+home:"Accueil",countries:"Pays",globe:"Globe",knowledge:"Savoir",quiz:"Quiz",premium:"Premium",heroText:"Découvrez le monde. Explorez les pays, notre globe et testez vos connaissances.",discover:"Découvrir le monde",notice:"WORLDWISE évolue constamment. Nous travaillons continuellement sur de nouvelles fonctions, de nouveaux contenus et des améliorations pour rendre votre voyage encore plus passionnant.",languages:"Langues",interactiveGlobe:"Globe interactif",startExploring:"Commencez votre voyage",countryIntro:"Découvrez les pays et leurs particularités.",globeIntro:"Explorez notre globe interactif en 3D.",quizIntro:"Testez vos connaissances du monde.",open:"Ouvrir",allCountries:"Tous les pays",searchCountry:"Rechercher un pays …",allContinents:"Tous les continents",sortAZ:"Nom A–Z",sortPopulation:"Population",sortArea:"Superficie",loading:"Chargement des pays …",backCountries:"← Retour aux pays",globeTitle:"Globe interactif en 3D",globeDescription:"Faites tourner le globe, zoomez et sélectionnez un pays.",selectCountry:"Choisissez un pays",globeHint:"Cliquez sur un pays du globe.",knowledgeTitle:"Connaissances sur notre monde",knowledgeDescription:"Découvrez des faits, des records et des particularités fascinantes.",quizTitle:"Quiz WORLDWISE",chooseQuiz:"Choisissez votre catégorie de quiz",flagsCategory:"🏳️ Drapeaux",capitalsCategory:"🏙️ Capitales",continentsCategory:"🌍 Continents",outlinesCategory:"🗺️ Contours des pays",easy:"Facile",medium:"Moyen",hard:"Difficile",startQuiz:"Commencer le quiz",quizDescription:"Répondez aux questions sur les pays, les drapeaux, les capitales et la géographie.",next:"Suivant",
+abortQuiz:"Abandonner le quiz",abortConfirm:"Voulez-vous vraiment abandonner le quiz ? Votre score actuel sera perdu.",aborted:"Le quiz a été abandonné.",flagUnavailable:"Le drapeau n'a pas pu être chargé.",outlineUnavailable:"Contour indisponible.",loadingMap:"Chargement des contours des pays …",quizLoadingError:"Impossible de charger les contours. Veuillez réessayer.",flagAlt:"Drapeau du pays",
+premiumSubtitle:"Découvrir davantage. Comprendre davantage.",premiumText:"Premium accueillera de futures fonctions avancées et du contenu supplémentaire.",premium1:"Profils de pays enrichis",premium1Text:"Encore plus d'informations.",premium2:"Quiz supplémentaires",premium2Text:"De nouvelles questions et de nouveaux défis.",premium3:"Articles exclusifs",premium3Text:"Découvrez d'autres sujets passionnants.",premiumFuture:"D'autres fonctions Premium arrivent.",footer:"Découvrez le monde. Comprenez le monde.",capital:"Capitale",population:"Population",area:"Superficie",currency:"Monnaie",languagesLabel:"Langues",continent:"Continent",region:"Région",subregion:"Sous-région",timezone:"Fuseaux horaires",independent:"Indépendant",coordinates:"Coordonnées",facts:"Informations sur le pays",showGlobe:"Afficher sur le globe",noResults:"Aucun pays trouvé.",loadingError:"Impossible de charger les données des pays.",correct:"Correct !",incorrect:"Pas tout à fait.",result:"Votre résultat",restart:"Nouveau quiz",question:"Question",of:"sur",Africa:"Afrique",Asia:"Asie",Europe:"Europe","North America":"Amérique du Nord","South America":"Amérique du Sud",Oceania:"Océanie",flagQuestion:"À quel pays appartient ce drapeau ?",capitalQuestion:"Quel pays possède cette capitale ?",continentQuestion:"À quel continent appartient",outlineQuestion:"Quel pays représente ce contour ?",
+largest:"Les plus grands pays",largestText:"La Russie est le plus grand pays par sa superficie. Le Canada, la Chine, les États-Unis et le Brésil comptent également parmi les plus grands.",smallest:"Les plus petits pays",smallestText:"Le Vatican est le plus petit État généralement reconnu. Monaco, Nauru, Tuvalu et Saint-Marin sont également très petits.",mountains:"Les plus hautes montagnes",mountainsText:"L'Everest, dans l'Himalaya, est la plus haute montagne au-dessus du niveau de la mer, avec environ 8 849 mètres.",rivers:"Les plus longs fleuves",riversText:"Le Nil et l'Amazone comptent parmi les plus longs systèmes fluviaux du monde. Leur classement dépend de la méthode de mesure.",cities:"Grandes villes",citiesText:"Tokyo, Delhi, Shanghai et Dhaka comptent parmi les plus grandes agglomérations du monde.",wonders:"Merveilles naturelles",wondersText:"Le Grand Canyon, la Grande Barrière de corail, les chutes Victoria et la forêt amazonienne sont des merveilles naturelles célèbres.",records:"Records mondiaux",recordsText:"Notre planète présente des records extrêmes, des fosses océaniques profondes aux immenses déserts et montagnes.",cultures:"Cultures du monde",culturesText:"Le monde est marqué par une grande diversité de langues, de traditions, d'art, de musique et de modes de vie.",factsArticle:"Faits insolites",factsText:"La Terre possède des climats extrêmes, des paysages extraordinaires et des phénomènes naturels fascinants."
+},
+es:{
+home:"Inicio",countries:"Países",globe:"Globo",knowledge:"Conocimiento",quiz:"Quiz",premium:"Premium",heroText:"Descubre el mundo. Explora países, nuestro globo y pon a prueba tus conocimientos.",discover:"Descubrir el mundo",notice:"WORLDWISE evoluciona constantemente. Trabajamos continuamente en nuevas funciones, contenidos y mejoras para que tu viaje por el mundo sea aún más emocionante.",languages:"Idiomas",interactiveGlobe:"Globo interactivo",startExploring:"Comienza tu viaje",countryIntro:"Descubre países y sus características.",globeIntro:"Explora nuestro globo interactivo en 3D.",quizIntro:"Pon a prueba tus conocimientos del mundo.",open:"Abrir",allCountries:"Todos los países",searchCountry:"Buscar un país …",allContinents:"Todos los continentes",sortAZ:"Nombre A–Z",sortPopulation:"Población",sortArea:"Superficie",loading:"Cargando países …",backCountries:"← Volver a los países",globeTitle:"Globo interactivo en 3D",globeDescription:"Gira el globo, amplía y selecciona un país.",selectCountry:"Selecciona un país",globeHint:"Haz clic en un país del globo.",knowledgeTitle:"Conocimiento sobre nuestro mundo",knowledgeDescription:"Descubre datos fascinantes, récords y características de nuestro planeta.",quizTitle:"Quiz WORLDWISE",chooseQuiz:"Elige tu categoría de quiz",flagsCategory:"🏳️ Banderas",capitalsCategory:"🏙️ Capitales",continentsCategory:"🌍 Continentes",outlinesCategory:"🗺️ Contornos de países",easy:"Fácil",medium:"Medio",hard:"Difícil",startQuiz:"Comenzar quiz",quizDescription:"Responde preguntas sobre países, banderas, capitales y geografía.",next:"Siguiente",
+abortQuiz:"Abandonar el quiz",abortConfirm:"¿Seguro que quieres abandonar el quiz? Perderás tu puntuación actual.",aborted:"El quiz ha sido abandonado.",flagUnavailable:"No se pudo cargar la bandera.",outlineUnavailable:"Contorno no disponible.",loadingMap:"Cargando contornos de países …",quizLoadingError:"No se pudieron cargar los contornos. Inténtalo de nuevo.",flagAlt:"Bandera del país",
+premiumSubtitle:"Descubre más. Comprende más.",premiumText:"Premium será el espacio para futuras funciones avanzadas y contenido adicional.",premium1:"Perfiles de países ampliados",premium1Text:"Aún más información.",premium2:"Más mundos de quiz",premium2Text:"Nuevas preguntas y desafíos.",premium3:"Artículos exclusivos",premium3Text:"Descubre más temas interesantes.",premiumFuture:"Próximamente habrá más funciones Premium.",footer:"Descubre el mundo. Comprende el mundo.",capital:"Capital",population:"Población",area:"Superficie",currency:"Moneda",languagesLabel:"Idiomas",continent:"Continente",region:"Región",subregion:"Subregión",timezone:"Zonas horarias",independent:"Independiente",coordinates:"Coordenadas",facts:"Información del país",showGlobe:"Mostrar en el globo",noResults:"No se encontraron países.",loadingError:"No se pudieron cargar los datos de los países.",correct:"¡Correcto!",incorrect:"No exactamente.",result:"Tu resultado",restart:"Nuevo quiz",question:"Pregunta",of:"de",Africa:"África",Asia:"Asia",Europe:"Europa","North America":"América del Norte","South America":"América del Sur",Oceania:"Oceanía",flagQuestion:"¿A qué país pertenece esta bandera?",capitalQuestion:"¿Qué país tiene esta capital?",continentQuestion:"¿A qué continente pertenece",outlineQuestion:"¿Qué país muestra este contorno?",
+largest:"Los países más grandes",largestText:"Rusia es el país más grande por superficie. Canadá, China, Estados Unidos y Brasil también están entre los más grandes.",smallest:"Los países más pequeños",smallestText:"La Ciudad del Vaticano es el Estado generalmente reconocido más pequeño. Mónaco, Nauru, Tuvalu y San Marino también son muy pequeños.",mountains:"Las montañas más altas",mountainsText:"El Everest, en el Himalaya, es la montaña más alta sobre el nivel del mar, con unos 8.849 metros.",rivers:"Los ríos más largos",riversText:"El Nilo y el Amazonas están entre los sistemas fluviales más largos del mundo. Su clasificación depende del método de medición.",cities:"Grandes ciudades",citiesText:"Tokio, Delhi, Shanghái y Daca están entre las mayores áreas urbanas del mundo.",wonders:"Maravillas naturales",wondersText:"El Gran Cañón, la Gran Barrera de Coral, las cataratas Victoria y la selva amazónica son maravillas naturales conocidas.",records:"Récords mundiales",recordsText:"Nuestro planeta tiene récords extremos: desde profundas fosas oceánicas hasta enormes desiertos y cordilleras.",cultures:"Culturas del mundo",culturesText:"El mundo está marcado por una gran diversidad de idiomas, tradiciones, arte, música y formas de vida.",factsArticle:"Datos curiosos",factsText:"La Tierra tiene zonas climáticas extremas, paisajes extraordinarios y fenómenos naturales fascinantes."
+},
+zh:{
+home:"首页",countries:"国家",globe:"地球仪",knowledge:"知识",quiz:"测验",premium:"高级版",heroText:"探索世界，了解各个国家，浏览地球仪并测试你的知识。",discover:"探索世界",notice:"WORLDWISE 不断发展。我们持续推出新功能、新内容和改进，让你的世界之旅更加精彩。",languages:"种语言",interactiveGlobe:"互动地球仪",startExploring:"开始探索",countryIntro:"了解各个国家及其特色。",globeIntro:"探索我们的互动 3D 地球仪。",quizIntro:"测试你的世界知识。",open:"打开",allCountries:"所有国家",searchCountry:"搜索国家 …",allContinents:"所有大洲",sortAZ:"名称 A–Z",sortPopulation:"人口",sortArea:"面积",loading:"正在加载国家 …",backCountries:"← 返回国家列表",globeTitle:"互动 3D 地球仪",globeDescription:"旋转地球仪、放大并选择一个国家。",selectCountry:"选择一个国家",globeHint:"点击地球仪上的国家。",knowledgeTitle:"关于世界的知识",knowledgeDescription:"探索地球上有趣的事实、纪录和特色。",quizTitle:"WORLDWISE 测验",chooseQuiz:"选择测验类别",flagsCategory:"🏳️ 国旗",capitalsCategory:"🏙️ 首都",continentsCategory:"🌍 大洲",outlinesCategory:"🗺️ 国家轮廓",easy:"简单",medium:"中等",hard:"困难",startQuiz:"开始测验",quizDescription:"回答有关国家、国旗、首都和地理的问题。",next:"下一题",
+abortQuiz:"退出测验",abortConfirm:"确定要退出测验吗？当前成绩将会丢失。",aborted:"测验已退出。",flagUnavailable:"无法加载国旗。",outlineUnavailable:"无法显示国家轮廓。",loadingMap:"正在加载国家轮廓 …",quizLoadingError:"无法加载国家轮廓，请重试。",flagAlt:"国家国旗",
+premiumSubtitle:"探索更多，理解更多。",premiumText:"高级版将提供未来的扩展功能和更多内容。",premium1:"扩展国家资料",premium1Text:"了解更多背景和信息。",premium2:"更多测验内容",premium2Text:"新的问题和挑战。",premium3:"独家知识文章",premium3Text:"探索更多有趣主题。",premiumFuture:"更多高级功能即将推出。",footer:"探索世界，了解世界。",capital:"首都",population:"人口",area:"面积",currency:"货币",languagesLabel:"语言",continent:"大洲",region:"地区",subregion:"次区域",timezone:"时区",independent:"独立国家",coordinates:"坐标",facts:"国家信息",showGlobe:"在地球仪上显示",noResults:"没有找到国家。",loadingError:"无法加载国家数据。",correct:"正确！",incorrect:"不完全正确。",result:"你的成绩",restart:"重新开始",question:"问题",of:"共",Africa:"非洲",Asia:"亚洲",Europe:"欧洲","North America":"北美洲","South America":"南美洲",Oceania:"大洋洲",flagQuestion:"这面国旗属于哪个国家？",capitalQuestion:"哪个国家拥有这个首都？",continentQuestion:"这个国家属于哪个大洲？",outlineQuestion:"这个轮廓代表哪个国家？",
+largest:"面积最大的国家",largestText:"俄罗斯是世界上面积最大的国家。加拿大、中国、美国和巴西也属于面积最大的国家。",smallest:"面积最小的国家",smallestText:"梵蒂冈城是普遍承认的最小国家。摩纳哥、瑙鲁、图瓦卢和圣马力诺也非常小。",mountains:"最高的山峰",mountainsText:"喜马拉雅山脉的珠穆朗玛峰是海拔最高的山峰，高约 8849 米。",rivers:"最长的河流",riversText:"尼罗河和亚马逊河是世界上最长的河流系统之一，具体排名取决于测量方法。",cities:"大型城市",citiesText:"东京、德里、上海和达卡是世界上最大的城市群之一。",wonders:"自然奇观",wondersText:"大峡谷、大堡礁、维多利亚瀑布和亚马逊雨林都是著名的自然奇观。",records:"世界纪录",recordsText:"地球拥有许多极端纪录，从深海海沟到广阔沙漠和巨大的山脉。",cultures:"世界文化",culturesText:"世界拥有丰富多样的语言、传统、艺术、音乐和生活方式。",factsArticle:"有趣的事实",factsText:"地球拥有极端气候区、壮丽景观和令人着迷的自然现象。"
+}
+};
+
+let lang="de",countries=[],selectedCountry=null,globeInstance=null,globeFeatures=[],globeReady=false;
+let mapFeaturesPromise=null;
+const $=id=>document.getElementById(id);
+const locale={de:"de-DE",en:"en-US",fr:"fr-FR",es:"es-ES",zh:"zh-CN"};
+const t=k=>T[lang][k]??T.en[k]??k;
+function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function fmt(n){return n==null?"–":new Intl.NumberFormat(locale[lang]).format(n)}
+function flagEmoji(code){if(!code||code.length!==2)return "🌍";return [...code.toUpperCase()].map(c=>String.fromCodePoint(c.charCodeAt(0)+127397)).join("")}
+function localizedName(c){const key={de:"deu",en:"eng",fr:"fra",es:"spa",zh:"zho"}[lang];return c.translations?.[key]?.common||c.name?.common||c.name?.official||""}
+function officialName(c){const key={de:"deu",en:"eng",fr:"fra",es:"spa",zh:"zho"}[lang];return c.translations?.[key]?.official||c.name?.official||""}
+function getFlag(c){return c.flags?.emoji||flagEmoji(c.cca2)}
+function getCapital(c){return c.capital?.join(", ")||"–"}
+function getPopulation(c){return c.population==null?"–":fmt(c.population)}
+function getLanguages(c){
+ const entries=Object.entries(c.languages||{});
+ if(!entries.length)return "–";
+ try{const display=new Intl.DisplayNames([locale[lang]],{type:"language"});return entries.map(([code])=>display.of(code)).join(", ")}
+ catch(e){return entries.map(([,name])=>name).join(", ")}
+}
+function getCurrencies(c){
+ const entries=Object.entries(c.currencies||{});
+ if(!entries.length)return "–";
+ try{const display=new Intl.DisplayNames([locale[lang]],{type:"currency"});return entries.map(([code,v])=>display.of(code)+(v.symbol?" ("+v.symbol+")":"")).join(", ")}
+ catch(e){return entries.map(([,v])=>v.name).join(", ")}
+}
+function continent(c){return t(c.continents?.[0]||"–")}
+
+const REGION_TRANSLATIONS={
+de:{"Western Europe":"Westeuropa","Eastern Europe":"Osteuropa","Northern Europe":"Nordeuropa","Southern Europe":"Südeuropa","Central Europe":"Mitteleuropa","Northern Africa":"Nordafrika","Western Africa":"Westafrika","Eastern Africa":"Ostafrika","Southern Africa":"Südliches Afrika","Middle Africa":"Zentralafrika","Western Asia":"Westasien","Eastern Asia":"Ostasien","Southern Asia":"Südasien","South-Eastern Asia":"Südostasien","Central Asia":"Zentralasien","Caribbean":"Karibik","Central America":"Mittelamerika","North America":"Nordamerika","South America":"Südamerika","Australia and New Zealand":"Australien und Neuseeland","Melanesia":"Melanesien","Micronesia":"Mikronesien","Polynesia":"Polynesien"},
+en:{},
+fr:{"Western Europe":"Europe occidentale","Eastern Europe":"Europe de l'Est","Northern Europe":"Europe du Nord","Southern Europe":"Europe du Sud","Central Europe":"Europe centrale","Northern Africa":"Afrique du Nord","Western Africa":"Afrique de l'Ouest","Eastern Africa":"Afrique de l'Est","Southern Africa":"Afrique australe","Middle Africa":"Afrique centrale","Western Asia":"Asie occidentale","Eastern Asia":"Asie orientale","Southern Asia":"Asie du Sud","South-Eastern Asia":"Asie du Sud-Est","Central Asia":"Asie centrale","Caribbean":"Caraïbes","Central America":"Amérique centrale","North America":"Amérique du Nord","South America":"Amérique du Sud","Australia and New Zealand":"Australie et Nouvelle-Zélande","Melanesia":"Mélanésie","Micronesia":"Micronésie","Polynesia":"Polynésie"},
+es:{"Western Europe":"Europa occidental","Eastern Europe":"Europa oriental","Northern Europe":"Europa del Norte","Southern Europe":"Europa del Sur","Central Europe":"Europa central","Northern Africa":"África del Norte","Western Africa":"África occidental","Eastern Africa":"África oriental","Southern Africa":"África austral","Middle Africa":"África central","Western Asia":"Asia occidental","Eastern Asia":"Asia oriental","Southern Asia":"Asia meridional","South-Eastern Asia":"Sudeste asiático","Central Asia":"Asia central","Caribbean":"Caribe","Central America":"América Central","North America":"América del Norte","South America":"América del Sur","Australia and New Zealand":"Australia y Nueva Zelanda","Melanesia":"Melanesia","Micronesia":"Micronesia","Polynesia":"Polinesia"},
+zh:{"Western Europe":"西欧","Eastern Europe":"东欧","Northern Europe":"北欧","Southern Europe":"南欧","Central Europe":"中欧","Northern Africa":"北非","Western Africa":"西非","Eastern Africa":"东非","Southern Africa":"南部非洲","Middle Africa":"中非","Western Asia":"西亚","Eastern Asia":"东亚","Southern Asia":"南亚","South-Eastern Asia":"东南亚","Central Asia":"中亚","Caribbean":"加勒比地区","Central America":"中美洲","North America":"北美洲","South America":"南美洲","Australia and New Zealand":"澳大利亚和新西兰","Melanesia":"美拉尼西亚","Micronesia":"密克罗尼西亚","Polynesia":"波利尼西亚"}
+};
+function localizedRegion(value){return value?(REGION_TRANSLATIONS[lang]?.[value]||value):"–"}
+
+function showPage(id){
+ document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+ $(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ if(id==="globePage")setTimeout(initGlobe,150);
+ if(id==="countries")renderCountries();
+ if(id==="knowledge")renderArticles();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+
+function applyLanguage(){
+ document.documentElement.lang=lang;
+ document.querySelectorAll("[data-i]").forEach(el=>{el.textContent=t(el.dataset.i)});
+ document.querySelectorAll("[data-placeholder]").forEach(el=>el.placeholder=t(el.dataset.placeholder));
+ $("language").value=lang;
+ renderCountries();renderArticles();
+ if(selectedCountry)renderProfile(selectedCountry);
+ if(globeReady)refreshGlobe();
+ if(quizQuestions.length&&!$("quizGame").classList.contains("hidden"))showQuizQuestion();
+}
+$("language").addEventListener("change",e=>{lang=e.target.value;applyLanguage()});
+
+async function fetchJSON(url){const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status+" bei "+url);return r.json()}
+async function loadCountries(){
+ $("countryList").innerHTML=`<p>${t("loading")}</p>`;
+ $("dataStatus").textContent="";
+ const sources=[
+ "https://raw.githubusercontent.com/mledoze/countries/master/countries.json",
+ "https://restcountries.com/v3.1/all?fields=name,translations,cca2,cca3,ccn3,flags,capital,population,area,currencies,languages,continents,region,subregion,timezones,independent,unMember,latlng,maps"
+ ];
+ let raw=null,lastError=null;
+ for(const url of sources){try{raw=await fetchJSON(url);break}catch(e){lastError=e;console.warn(e)}}
+ if(!raw){$("countryList").innerHTML=`<p class="status">${t("loadingError")} (${escapeHTML(lastError?.message||"Network error")})</p>`;return}
+ countries=raw.filter(c=>c.unMember===true||["VAT","PSE"].includes(c.cca3));
+ countries.sort((a,b)=>localizedName(a).localeCompare(localizedName(b),locale[lang]));
+ $("countryCount").textContent=countries.length;
+ renderCountries();
+ $("dataStatus").textContent=countries.length+" Länder-Datensätze geladen.";
+ if(globeReady)connectCountriesToGlobe();
+}
+function renderCountries(){
+ if(!countries.length)return;
+ const q=$("countrySearch").value.trim().toLocaleLowerCase(locale[lang]);
+ const cont=$("continentFilter").value,sort=$("sortCountries").value;
+ let list=countries.filter(c=>{
+  const name=localizedName(c).toLocaleLowerCase(locale[lang]);
+  const english=(c.name?.common||"").toLocaleLowerCase();
+  const native=c.name?.nativeName?Object.values(c.name.nativeName).map(x=>x.common).join(" ").toLocaleLowerCase():"";
+  return (name.includes(q)||english.includes(q)||native.includes(q)||c.cca3.toLowerCase().includes(q))&&(cont==="all"||c.continents?.includes(cont));
+ });
+ list.sort((a,b)=>sort==="population"?(b.population||0)-(a.population||0):sort==="area"?(b.area||0)-(a.area||0):localizedName(a).localeCompare(localizedName(b),locale[lang]));
+ $("resultCount").textContent=list.length+" / "+countries.length;
+ $("countryList").innerHTML="";
+ if(!list.length){$("countryList").innerHTML=`<p>${t("noResults")}</p>`;return}
+ list.forEach(c=>{
+  const btn=document.createElement("button");btn.className="country";
+  btn.innerHTML=`<span class="flag">${getFlag(c)}</span><span><strong>${escapeHTML(localizedName(c))}</strong><small>${escapeHTML(continent(c))}</small></span>`;
+  btn.onclick=()=>openProfile(c);$("countryList").appendChild(btn);
+ });
+}
+$("countrySearch").addEventListener("input",()=>{
+ renderCountries();
+ const q=$("countrySearch").value.trim().toLocaleLowerCase(locale[lang]);
+ if(q.length>1){
+  const found=countries.find(c=>localizedName(c).toLocaleLowerCase(locale[lang])===q||c.name.common.toLowerCase()===q||c.cca3.toLowerCase()===q);
+  if(found)highlightOnGlobe(found,false);
+ }
+});
+$("continentFilter").addEventListener("change",renderCountries);
+$("sortCountries").addEventListener("change",renderCountries);
+
+function openProfile(c){selectedCountry=c;renderProfile(c);showPage("profile")}
+function renderProfile(c){
+ const independent=c.independent==null?"–":c.independent?({de:"Ja",en:"Yes",fr:"Oui",es:"Sí",zh:"是"}[lang]):({de:"Nein",en:"No",fr:"Non",es:"No",zh:"否"}[lang]);
+ const fields=[
+ [t("capital"),getCapital(c)],[t("population"),getPopulation(c)],
+ [t("area"),c.area!=null?fmt(Math.round(c.area))+" km²":"–"],
+ [t("currency"),getCurrencies(c)],[t("languagesLabel"),getLanguages(c)],
+ [t("continent"),continent(c)],[t("region"),localizedRegion(c.region)],
+ [t("subregion"),localizedRegion(c.subregion)], [t("timezone"),(c.timezones||[]).join(", ")||"–"],
+ [t("independent"),independent],[t("coordinates"),c.latlng?.map(x=>x+"°").join(", ")||"–"],["ISO",c.cca2+" / "+c.cca3]
+ ];
+ $("profileContent").innerHTML=`
+ <div class="profile-top"><div class="bigflag">${getFlag(c)}</div><div><div class="eyebrow">${t("facts")}</div><h2>${escapeHTML(localizedName(c))}</h2><p>${escapeHTML(officialName(c))}</p></div></div>
+ <div class="profile-grid">${fields.map(([a,b])=>`<div class="info"><small>${escapeHTML(a)}</small><strong>${escapeHTML(b)}</strong></div>`).join("")}</div>
+ <div class="toolbar" style="margin-top:22px"><button class="primary" id="showOnGlobe">🌐 ${t("showGlobe")}</button></div>`;
+ $("showOnGlobe").onclick=()=>highlightOnGlobe(c,true);
+}
+
+const articleKeys=["largest","smallest","mountains","rivers","cities","wonders","records","cultures","factsArticle"];
+function renderArticles(){$("articles").innerHTML=articleKeys.map((k,i)=>`<article class="card article"><div class="number">WORLDWISE KNOWLEDGE · ${String(i+1).padStart(2,"0")}</div><h3>${t(k)}</h3><p>${t(k+"Text")}</p></article>`).join("")}
+
+/* QUIZ */
+let quizQuestions=[],quizIndex=0,quizScore=0,quizLocked=false;
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function countryOptions(correct){return shuffle([correct,...shuffle(countries.filter(c=>c.cca3!==correct.cca3)).slice(0,3)])}
+
+/* Kartenumrisse unabhängig vom Öffnen des Globus laden */
+async function ensureMapFeatures(){
+ if(globeFeatures.length)return globeFeatures;
+ if(mapFeaturesPromise)return mapFeaturesPromise;
+ mapFeaturesPromise=(async()=>{
+  const topology=await fetchJSON("https://unpkg.com/world-atlas@2/countries-110m.json");
+  if(!window.topojson)throw new Error("TopoJSON library unavailable");
+  globeFeatures=topojson.feature(topology,topology.objects.countries).features;
+  return globeFeatures;
+ })();
+ try{return await mapFeaturesPromise}
+ catch(error){mapFeaturesPromise=null;throw error}
+}
+
+function outlineSVG(c){
+ const feature=globeFeatures.find(f=>String(Number(f.id))===String(Number(c.ccn3)));
+ if(!feature)return `<div class="muted">${t("outlineUnavailable")}</div>`;
+ const rings=[];
+ function collect(coords,type){if(type==="Polygon")rings.push(...coords);if(type==="MultiPolygon")coords.forEach(poly=>rings.push(...poly))}
+ collect(feature.geometry.coordinates,feature.geometry.type);
+ const points=rings.flat();
+ if(!points.length)return `<div class="muted">${t("outlineUnavailable")}</div>`;
+ const xs=points.map(p=>p[0]),ys=points.map(p=>-p[1]);
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ const scale=Math.min(300/(maxX-minX||1),150/(maxY-minY||1));
+ const paths=rings.map(ring=>ring.map((p,i)=>{
+  const x=10+(p[0]-minX)*scale,y=10+(-p[1]-minY)*scale;
+  return (i===0?"M":"L")+x.toFixed(1)+","+y.toFixed(1);
+ }).join(" ")+" Z").join(" ");
+ return `<svg class="quiz-outline" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg"><path d="${paths}" fill="#2684ff" fill-opacity=".2" stroke="#65baff" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+}
+
+function makeQuestion(){
+ const category=$("quizCategory").value;
+ let pool=shuffle(countries.filter(c=>c.cca2&&c.cca3));
+ if(category==="capitals")pool=pool.filter(c=>c.capital?.length);
+ if(category==="outlines")pool=pool.filter(c=>globeFeatures.some(f=>String(Number(f.id))===String(Number(c.ccn3))));
+ const c=pool[0];
+ if(!c)return {question:"",correct:"",options:[]};
+ const others=countryOptions(c);
+ let question="",correct="",visual="",options=[];
+
+ if(category==="flags"){
+  question=t("flagQuestion");correct=localizedName(c);
+  visual=`<img class="quiz-flag-image" src="https://flagcdn.com/w320/${c.cca2.toLowerCase()}.png" alt="${escapeHTML(t("flagAlt"))}" loading="eager">`;
+  options=shuffle([correct,...others.filter(x=>x.cca3!==c.cca3).map(localizedName)]);
+ }
+ if(category==="capitals"){
+  question=t("capitalQuestion");correct=localizedName(c);
+  visual=`<div style="font-size:30px;font-weight:bold;text-align:center">${escapeHTML(getCapital(c))}</div>`;
+  options=shuffle([correct,...others.filter(x=>x.cca3!==c.cca3).map(localizedName)]);
+ }
+ if(category==="continents"){
+  question=t("continentQuestion")+" "+localizedName(c)+"?";
+  correct=continent(c);
+  options=shuffle(["Africa","Asia","Europe","North America","South America","Oceania"].map(x=>t(x)));
+ }
+ if(category==="outlines"){
+  question=t("outlineQuestion");correct=localizedName(c);
+  visual=outlineSVG(c);
+  options=shuffle([correct,...others.filter(x=>x.cca3!==c.cca3).map(localizedName)]);
+ }
+ return {question,correct,options:options.slice(0,4),visual};
+}
+
+async function startQuiz(){
+ if(countries.length<4){alert(t("loading"));return}
+ const category=$("quizCategory").value;
+ const startButton=$("startQuizButton");
+ if(category==="outlines"){
+  startButton.disabled=true;
+  startButton.textContent=t("loadingMap");
+  try{await ensureMapFeatures()}
+  catch(error){
+   alert(t("quizLoadingError"));
+   console.error(error);
+   startButton.disabled=false;
+   startButton.textContent=t("startQuiz");
+   return;
+  }
+  startButton.disabled=false;
+  startButton.textContent=t("startQuiz");
+ }
+ const difficulty=$("difficulty").value;
+ const amount=difficulty==="easy"?10:difficulty==="medium"?15:20;
+ quizQuestions=Array.from({length:amount},makeQuestion).filter(q=>q.options.length===4);
+ if(!quizQuestions.length){alert(t("quizLoadingError"));return}
+ quizIndex=0;quizScore=0;quizLocked=false;
+ $("quizStart").classList.add("hidden");
+ $("quizResult").classList.add("hidden");
+ $("quizGame").classList.remove("hidden");
+ showQuizQuestion();
+}
+
+function showQuizQuestion(){
+ if(!quizQuestions.length)return;
+ quizLocked=false;
+ const q=quizQuestions[quizIndex];
+ $("quizProgress").textContent=t("question")+" "+(quizIndex+1)+" "+t("of")+" "+quizQuestions.length;
+ $("quizQuestion").textContent=q.question;
+ $("quizFeedback").classList.add("hidden");
+ $("nextQuestion").classList.add("hidden");
+ $("quizOptions").innerHTML=`<div class="quiz-visual">${q.visual||""}</div>`;
+ const flagImage=$("quizOptions").querySelector(".quiz-flag-image");
+ if(flagImage){
+  flagImage.addEventListener("error",()=>{
+   const fallback=document.createElement("span");
+   fallback.className="muted";
+   fallback.textContent=t("flagUnavailable")+" "+flagEmoji(quizQuestions[quizIndex]?.flagCode||"");
+   flagImage.replaceWith(fallback);
+  },{once:true});
+ }
+ q.options.forEach(option=>{
+  const b=document.createElement("button");
+  b.className="quiz-option";
+  b.textContent=option;
+  b.onclick=()=>answerQuiz(option,b);
+  $("quizOptions").appendChild(b);
+ });
+}
+function answerQuiz(option,button){
+ if(quizLocked)return;
+ quizLocked=true;
+ const q=quizQuestions[quizIndex],correct=option===q.correct;
+ if(correct)quizScore++;
+ document.querySelectorAll(".quiz-option").forEach(b=>{
+  b.disabled=true;
+  if(b.textContent===q.correct)b.classList.add("correct");
+ });
+ if(!correct)button.classList.add("wrong");
+ $("quizFeedback").textContent=correct?t("correct"):t("incorrect")+" "+t("correct")+": "+q.correct;
+ $("quizFeedback").classList.remove("hidden");
+ $("nextQuestion").classList.remove("hidden");
+}
+function nextQuizQuestion(){
+ quizIndex++;
+ if(quizIndex>=quizQuestions.length){
+  $("quizGame").classList.add("hidden");
+  $("quizResult").classList.remove("hidden");
+  $("quizResult").innerHTML=`<h2>${t("result")}</h2><p style="font-size:35px;color:white">${quizScore} / ${quizQuestions.length}</p><button class="primary" onclick="startQuiz()">${t("restart")}</button>`;
+  $("quizStart").classList.remove("hidden");
+ }else showQuizQuestion();
+}
+function abortQuiz(){
+ if(!quizQuestions.length)return;
+ if(!confirm(t("abortConfirm")))return;
+ quizQuestions=[];
+ quizIndex=0;
+ quizScore=0;
+ quizLocked=false;
+ $("quizGame").classList.add("hidden");
+ $("quizResult").classList.add("hidden");
+ $("quizStart").classList.remove("hidden");
+ $("quizFeedback").classList.add("hidden");
+ $("quizOptions").innerHTML="";
+}
+
+/* GLOBUS */
+async function initGlobe(){
+ if(globeInstance||!window.Globe)return;
+ const target=$("globe");
+ try{
+  globeInstance=Globe()(target).backgroundColor("rgba(0,0,0,0)").showAtmosphere(true).atmosphereColor("#1c65a5").atmosphereAltitude(.13)
+  .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-dark.jpg")
+  .polygonCapColor(d=>d.__selected?"rgba(43,145,255,0.82)":"rgba(20,54,88,0.16)")
+  .polygonSideColor(()=> "rgba(25,70,115,0.10)").polygonStrokeColor(()=> "rgba(83,145,205,0.48)")
+  .polygonAltitude(d=>d.__selected?.025:.004)
+  .polygonLabel(d=>d.__country?`<div style="background:#0a1728;color:white;border:1px solid #3985c9;padding:8px 11px;border-radius:8px"><b>${escapeHTML(localizedName(d.__country))}</b></div>`:"")
+  .onPolygonClick(d=>{if(d.__country)openProfile(d.__country)});
+  await ensureMapFeatures();
+  globeInstance.polygonsData(globeFeatures);
+  globeInstance.width(target.clientWidth).height(target.clientHeight);
+  globeReady=true;
+  connectCountriesToGlobe();
+  const controls=globeInstance.controls();
+  controls.autoRotate=false;
+  controls.enableDamping=true;
+  window.addEventListener("resize",()=>{if(globeInstance)globeInstance.width(target.clientWidth).height(target.clientHeight)});
+ }catch(e){
+  target.innerHTML="<p style='padding:25px'>Der Globus konnte nicht geladen werden. Bitte überprüfe deine Internetverbindung.</p>";
+  console.error(e);
+ }
+}
+function connectCountriesToGlobe(){
+ if(!globeReady||!countries.length)return;
+ const byCode=new Map(countries.filter(c=>c.ccn3).map(c=>[String(Number(c.ccn3)),c]));
+ globeFeatures.forEach(f=>{f.__country=byCode.get(String(Number(f.id)))||null;f.__selected=false});
+ globeInstance.polygonsData(globeFeatures.filter(f=>f.__country));
+ if(selectedCountry)updateGlobeSelection(selectedCountry);
+}
+function refreshGlobe(){
+ if(!globeReady)return;
+ globeFeatures.forEach(f=>{if(f.__country)f.__selected=selectedCountry?.cca3===f.__country.cca3});
+ globeInstance.polygonsData([...globeFeatures.filter(f=>f.__country)]);
+ if(selectedCountry)updateGlobeSelection(selectedCountry);
+}
+function updateGlobeSelection(c){
+ if(!globeReady)return;
+ globeFeatures.forEach(f=>{f.__selected=f.__country?.cca3===c.cca3});
+ globeInstance.polygonsData([...globeFeatures.filter(f=>f.__country)]);
+ const coords=c.latlng||[0,0];
+ globeInstance.pointOfView({lat:coords[0],lng:coords[1],altitude:1.65},1100);
+ $("globeSelection").innerHTML=`<div class="profile-top"><div class="bigflag">${getFlag(c)}</div><div><div class="eyebrow">${t("selectCountry")}</div><h3>${escapeHTML(localizedName(c))}</h3></div></div><p>${t("capital")}: ${escapeHTML(getCapital(c))}</p><p>${t("continent")}: ${escapeHTML(continent(c))}</p><button class="primary" id="globeOpenProfile">${t("facts")}</button>`;
+ $("globeOpenProfile").onclick=()=>openProfile(c);
+}
+function highlightOnGlobe(c,goToGlobe=true){
+ selectedCountry=c;
+ if(goToGlobe){showPage("globePage");setTimeout(()=>{if(globeReady)updateGlobeSelection(c)},250)}
+ else if(globeReady)updateGlobeSelection(c);
+}
+
+loadCountries();
+renderArticles();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
